@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart Image Analytics Dashboard</title>
+<meta name="claude:search" content="Image analytics dashboard. Upload photos and Claude's vision analyses them for people, faces, clothing colours, vehicles, animals and objects with approximate bounding boxes. Shows charts, comparison, tables and CSV/report export. Light and dark themes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--text:#1b1f2a;--muted:#667085;--border:#e2e5ec;--accent:#4f46e5;--ok:#1a7f4b;--warn:#b7791f;--bad:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#181c25;--text:#e8eaf0;--muted:#98a2b3;--border:#2a303c;--accent:#8b87ff;--ok:#4cc38a;--warn:#e0b04a;--bad:#ff7b6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1218;--card:#181c25;--text:#e8eaf0;--muted:#98a2b3;--border:#2a303c;--accent:#8b87ff;--ok:#4cc38a;--warn:#e0b04a;--bad:#ff7b6b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:16px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--muted);font-size:12px}
+button,select,input[type=search]{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
+.note{font-size:12px;color:var(--muted);border-left:3px solid var(--accent);padding:6px 10px;background:var(--card);border-radius:6px;margin-bottom:10px}
+.note.warn{border-color:var(--warn)}.note.bad{border-color:var(--bad);color:var(--text)}
+#drop{border:2px dashed var(--border);border-radius:12px;padding:26px;text-align:center;cursor:pointer;background:var(--card)}
+#drop.over,#drop:hover{border-color:var(--accent)}
+.bar-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px}
+.stat b{font-size:24px;display:block}.stat span{color:var(--muted);font-size:12px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:14px}
+.cbox{position:relative;height:230px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.ic{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card)}
+.ph{position:relative;line-height:0;background:#000}.ph img{width:100%;max-height:200px;object-fit:contain;display:block}
+.ic .m{padding:10px}.ic .m b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbar{height:5px;background:var(--border);border-radius:3px;margin:6px 0;overflow:hidden}.pbar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.st{font-size:11px;padding:1px 8px;border-radius:10px;border:1px solid var(--border);color:var(--muted)}.st.done{color:var(--ok)}.st.error{color:var(--bad)}.st.analysing,.st.preparing{color:var(--warn)}
+.bx{position:absolute;border:2px solid;line-height:1;pointer-events:none}.bx b{position:absolute;top:0;left:0;font:600 9px/1.2 system-ui;color:#fff;padding:1px 3px;transform:translateY(-100%);white-space:nowrap}
+.bx.people{border-color:#4f6ef7}.bx.people b{background:#4f6ef7}.bx.faces{border-color:#f76707}.bx.faces b{background:#f76707}.bx.vehicles{border-color:#2da44e}.bx.vehicles b{background:#2da44e}.bx.animals{border-color:#d6336c}.bx.animals b{background:#d6336c}.bx.objects{border-color:#e6b800}.bx.objects b{background:#b08900}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:760px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top}th{font-size:12px;color:var(--muted)}
+.cf{display:inline-flex;align-items:center;gap:5px;font-size:12px}.cf i{width:38px;height:5px;border-radius:3px;background:var(--border);overflow:hidden;display:inline-block}.cf i u{display:block;height:100%}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px;z-index:50}.ov.on{display:flex}
+.md{background:var(--bg);border:1px solid var(--border);border-radius:14px;max-width:900px;width:100%;padding:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.lay label{margin-right:10px;font-size:12px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid var(--border);margin-right:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>🔍 Smart Image Analytics</h1><div class="sub">Image analysis by Claude’s vision · results are AI estimates, not measurements</div></div>
+<div class="bar-row" style="margin:0"><button id="theme">🌓 Theme</button></div></header>
+
+<div class="note"><b>Privacy:</b> Images are resized in your browser and sent to Claude only for analysis when you upload them. Nothing is stored by this page; closing or clearing removes everything. Faces are only detected, never identified, and no names or identities are inferred.</div>
+<div id="cap" class="note bad" hidden></div>
+<div id="msg"></div>
+
+<div id="drop"><b>Drop images here or click to choose</b><div class="sub">JPG, JPEG, PNG, WEBP · single or multiple · up to 20 MB each</div>
+<input id="file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden></div>
+<div class="bar-row">
+<button class="pri" id="run">Analyse queued</button><button id="csv">⬇ Export CSV</button><button id="rep">⬇ Download report</button><button id="clear">🗑 Clear all images</button>
+</div>
+
+<div class="stats" id="stats"></div>
+<div class="note warn">Totals add counts across images. The same person or vehicle appearing in several photos is counted each time, and this tool does not track or match individuals, so the totals are <b>not unique counts</b>.</div>
+
+<div class="charts">
+<div class="panel"><h2>Clothing colour distribution</h2><div class="cbox"><canvas id="c1"></canvas></div></div>
+<div class="panel"><h2>Vehicle categories</h2><div class="cbox"><canvas id="c2"></canvas></div></div>
+<div class="panel"><h2>Animal categories</h2><div class="cbox"><canvas id="c3"></canvas></div></div>
+<div class="panel"><h2>Image-wise comparison</h2><div class="cbox"><canvas id="c4"></canvas></div></div>
+</div>
+
+<div class="panel"><h2>Images</h2><div class="gal" id="gal"></div><div id="empty" class="sub">No images yet.</div></div>
+
+<div class="panel"><h2>Results table</h2>
+<div class="bar-row" style="margin-top:0"><input type="search" id="q" placeholder="Search name, category, colour…"><select id="flt"><option value="all">All</option><option value="people">With people</option><option value="veh">With vehicles</option><option value="ani">With animals</option><option value="pend">Pending / errors</option></select></div>
+<div class="tw"><table><thead><tr><th>Image</th><th>Status</th><th>People</th><th>Faces</th><th>Vehicles</th><th>Animals</th><th>Objects</th><th>Object categories</th><th>Clothing colours</th><th>Avg conf.</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
+
+<div class="panel"><h2>Image comparison</h2><div class="bar-row" style="margin-top:0"><select id="ca"></select><select id="cb"></select></div><div id="cmp" class="sub">Analyse at least two images to compare them.</div></div>
+</div>
+<div class="ov" id="ov"><div class="md" id="md"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL=['black','white','blue','red','green','yellow','grey','other'];
+const CH={black:'#2b2b2b',white:'#dcdcdc',blue:'#2f6fed',red:'#e03c3c',green:'#2da44e',yellow:'#f2c230',grey:'#8b949e',other:'#b07cc6'};
+const VEH=['car','motorcycle','scooter','bicycle','bus','truck','auto rickshaw','other vehicle'];
+const ANI=['dog','cat','cow','buffalo','bird','goat','other animal'];
+const PAL=['#4f46e5','#0ea5e9','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#64748b'];
+let items=[],sample=null,dl=null,uid=0,charts={},LAY={people:1,faces:1,vehicles:1,animals:1,objects:1};
+
+/* ---------- capabilities ---------- */
+(async()=>{
+ try{ if(window.claude){ sample=await claude.use('sample'); dl=await claude.use('downloads'); } }catch(e){}
+ let ok=false; try{ ok=!!(sample&&(await sample.limits()).images) }catch(e){}
+ if(!ok){ sample=null; const c=$('#cap'); c.hidden=false; c.innerHTML='<b>Live analysis is unavailable in this view</b> (not signed in, or image sending is not enabled). Nothing will be analysed and no results are faked. Workaround: attach your images in a normal Claude chat and ask for the same people/vehicle/animal/object analysis there.'; }
+ render();
+})();
+
+/* ---------- helpers ---------- */
+function msg(t,bad){const d=document.createElement('div');d.className='note '+(bad?'bad':'warn');d.textContent=t;$('#msg').appendChild(d);setTimeout(()=>d.remove(),9000)}
+const cnt=(a,f)=>a.reduce((m,x)=>{const k=f(x);m[k]=(m[k]||0)+1;return m},{});
+const fm=o=>Object.entries(o).map(([k,v])=>k+' ×'+v).join(', ')||'—';
+const pct=c=>c==null?'n/a':Math.round(c*100)+'%';
+function cf(c){if(c==null)return'<span class="sub">n/a</span>';const col=c>=.8?'var(--ok)':c>=.5?'var(--warn)':'var(--bad)';return`<span class="cf"><i><u style="width:${c*100}%;background:${col}"></u></i>${pct(c)}</span>`}
+function norm(r){
+ const a=k=>Array.isArray(r&&r[k])?r[k]:[];
+ const bx=b=>Array.isArray(b)&&b.length==4&&b.every(n=>typeof n=='number'&&n>=0&&n<=1.001)?b.map(n=>Math.min(1,n)):null;
+ const c=c=>typeof c=='number'?Math.max(0,Math.min(1,c)):null;
+ const cat=(t,l,o)=>{t=String(t||'').toLowerCase().trim();return l.includes(t)?t:o};
+ const base=x=>({...x,box:bx(x.box),confidence:c(x.confidence)});
+ return{people:a('people').map(p=>({...base(p),clothing:String(p.clothing||''),colors:(Array.isArray(p.colors)?p.colors:[]).map(x=>cat(x,COL,'other')),presentation:/^(masculine|feminine)-presenting$/.test(p.presentation)?p.presentation:'unclear'})),
+ faces:a('faces').map(base),vehicles:a('vehicles').map(v=>({...base(v),type:cat(v.type,VEH,'other vehicle')})),
+ animals:a('animals').map(v=>({...base(v),type:cat(v.type,ANI,'other animal')})),
+ objects:a('objects').map(o=>({...base(o),name:String(o.name||'object').toLowerCase()})),summary:String((r&&r.summary)||'')}
+}
+function M(it){const r=it.result;const cs=[...r.people,...r.faces,...r.vehicles,...r.animals,...r.objects].map(x=>x.confidence).filter(x=>x!=null);
+ return{people:r.people.length,faces:r.faces.length,veh:r.vehicles.length,ani:r.animals.length,obj:r.objects.length,vc:cnt(r.vehicles,x=>x.type),ac:cnt(r.animals,x=>x.type),oc:cnt(r.objects,x=>x.name),cc:cnt(r.people.flatMap(p=>p.colors),x=>x),conf:cs.length?cs.reduce((a,b)=>a+b,0)/cs.length:null}}
+const done=()=>items.filter(i=>i.status=='done');
+const sum=(l,k)=>l.reduce((m,it)=>{for(const[a,b]of Object.entries(it.m[k]))m[a]=(m[a]||0)+b;return m},{});
+
+/* ---------- upload ---------- */
+$('#drop').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{add([...e.target.files]);e.target.value=''};
+['dragover','dragenter'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.remove('over')}));
+$('#drop').addEventListener('drop',e=>add([...e.dataTransfer.files]));
+function prep(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('Could not read file'));
+ fr.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error('Could not decode image'));
+  im.onload=()=>{const s=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+   c.toBlob(b=>b?res({blob:b,url:c.toDataURL('image/jpeg',.85)}):rej(new Error('Resize failed')),'image/jpeg',.85)};im.src=fr.result};fr.readAsDataURL(file)})}
+async function add(files){
+ for(const f of files){
+  if(!/^image\/(jpeg|png|webp)$/.test(f.type)){msg(`“${f.name}” skipped: only JPG, JPEG, PNG and WEBP are supported.`,1);continue}
+  if(f.size>20*1048576){msg(`“${f.name}” skipped: larger than 20 MB.`,1);continue}
+  const it={id:++uid,name:f.name,size:f.size,status:'preparing',prog:10,result:null,m:null};items.push(it);render();
+  try{Object.assign(it,await prep(f));it.status='queued';it.prog=0}catch(e){it.status='error';it.err=e.message}
+  render();
+ }
+ run();
+}
+
+/* ---------- analysis ---------- */
+const PROMPT=`You are the vision component of an image analytics dashboard. Analyse the attached image and reply with ONLY a JSON object, no markdown, in this shape:
+{"people":[{"box":[x,y,w,h],"confidence":0.9,"clothing":"short description","colors":["black"],"presentation":"masculine-presenting|feminine-presenting|unclear"}],
+"faces":[{"box":[x,y,w,h],"confidence":0.9}],
+"vehicles":[{"type":"car|motorcycle|scooter|bicycle|bus|truck|auto rickshaw|other vehicle","box":[x,y,w,h],"confidence":0.9}],
+"animals":[{"type":"dog|cat|cow|buffalo|bird|goat|other animal","box":[x,y,w,h],"confidence":0.9}],
+"objects":[{"name":"mobile phone|bag|helmet|chair|table|bottle|tree|traffic sign|other short noun","box":[x,y,w,h],"confidence":0.9}],
+"summary":"one or two sentences describing the scene"}
+Rules: boxes are approximate fractions (0 to 1) of image width and height with a top-left origin; use null if unsure. Count only clearly visible items; use empty arrays when none. Colors only from black, white, blue, red, green, yellow, grey, other (one entry per main garment colour). Use "unclear" for presentation unless it is obvious; never state anyone's actual gender. Never name or identify any person, and never read out names from text. "confidence" is your own honest certainty. Do not repeat people, vehicles or animals under objects.`;
+let running=false;
+async function one(it){
+ it.status='analysing';it.prog=40;it.err=null;render();
+ try{
+  const r=await sample.json(PROMPT,{images:[it.blob],modelTier:'default',onText:({text})=>{it.prog=Math.min(95,40+text.length/40);bump(it)}});
+  it.result=norm(r);it.m=M(it);it.status='done';it.prog=100;it.at=new Date().toISOString();
+ }catch(e){it.status='error';it.prog=0;it.err=e.code=='not_granted'?'Permission to use Claude was declined.':e.code=='rate_limited'?'Rate limited – try again shortly.':(e.message||'Analysis failed');}
+ render();
+}
+function bump(it){const el=document.querySelector(`[data-p="${it.id}"]`);if(el)el.style.width=it.prog+'%'}
+async function run(){
+ if(!sample){if(items.some(i=>i.status=='queued'))msg('Live analysis is unavailable here, so images were not analysed.',1);return}
+ if(running)return;running=true;
+ try{while(true){const q=items.filter(i=>i.status=='queued'||(i.status=='error'&&i.retry));q.forEach(i=>i.retry=false);if(!q.length)break;
+  for(let i=0;i<q.length;i+=2)await Promise.all(q.slice(i,i+2).map(one))}}finally{running=false}
+}
+$('#run').onclick=()=>{items.forEach(i=>{if(i.status=='error'&&i.blob)i.retry=true});run()};
+$('#clear').onclick=()=>{items=[];charts={};render()};
+
+/* ---------- boxes ---------- */
+function boxes(it,L){const r=it.result;if(!r)return'';let h='';
+ for(const[k,arr,lab]of[['people',r.people,()=>'person'],['faces',r.faces,()=>'face'],['vehicles',r.vehicles,o=>o.type],['animals',r.animals,o=>o.type],['objects',r.objects,o=>o.name]]){
+  if(!L[k])continue;for(const o of arr){const b=o.box;if(!b)continue;h+=`<i class="bx ${k}" style="left:${b[0]*100}%;top:${b[1]*100}%;width:${Math.min(b[2],1-b[0])*100}%;height:${Math.min(b[3],1-b[1])*100}%"><b>${esc(lab(o))} ${o.confidence!=null?pct(o.confidence):''}</b></i>`}}
+ return h}
+
+/* ---------- render ---------- */
+function render(){
+ const d=done(),T=k=>d.reduce((a,i)=>a+i.m[k],0);
+ $('#stats').innerHTML=[['Images analysed',d.length+'/'+items.length],['People detected',T('people')],['Faces detected',T('faces')],['Vehicles detected',T('veh')],['Animals detected',T('ani')],['Objects detected',T('obj')],['Avg confidence',pct(d.length&&d.filter(i=>i.m.conf!=null).length?d.filter(i=>i.m.conf!=null).reduce((a,i)=>a+i.m.conf,0)/d.filter(i=>i.m.conf!=null).length:null)]].map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+ $('#empty').style.display=items.length?'none':'block';
+ $('#gal').innerHTML=items.map(it=>`<div class="ic"><div class="ph">${it.url?`<img src="${it.url}" alt="${esc(it.name)}">`:'<div style="height:120px"></div>'}${boxes(it,LAY)}</div><div class="m"><b title="${esc(it.name)}">${esc(it.name)}</b><span class="st ${it.status}">${it.status}</span>
+ <div class="pbar"><i data-p="${it.id}" style="width:${it.prog||0}%"></i></div>
+ ${it.m?`<div class="sub">👤 ${it.m.people} · 🙂 ${it.m.faces} · 🚗 ${it.m.veh} · 🐾 ${it.m.ani} · 📦 ${it.m.obj}</div>`:''}${it.err?`<div class="sub" style="color:var(--bad)">${esc(it.err)}</div>`:''}
+ <div class="bar-row" style="margin:6px 0 0">${it.m?`<button data-a="d" data-id="${it.id}">Details</button>`:''}<button data-a="x" data-id="${it.id}">Remove</button></div></div></div>`).join('');
+ const q=$('#q').value.toLowerCase(),f=$('#flt').value;
+ const rows=items.filter(it=>{if(f=='pend')return it.status!='done';if(it.status!='done')return f=='all'&&!q;const m=it.m;if(f=='people'&&!m.people||f=='veh'&&!m.veh||f=='ani'&&!m.ani)return false;
+  return!q||(it.name+' '+fm(m.oc)+' '+fm(m.cc)+' '+fm(m.vc)+' '+fm(m.ac)).toLowerCase().includes(q)});
+ $('#tb').innerHTML=rows.map(it=>{const m=it.m;return`<tr><td>${esc(it.name)}</td><td>${it.status}</td>${m?`<td>${m.people}</td><td>${m.faces}</td><td>${m.veh}</td><td>${m.ani}</td><td>${m.obj}</td><td>${esc(fm(m.oc))}</td><td>${esc(fm(m.cc))}</td><td>${cf(m.conf)}</td><td><button data-a="d" data-id="${it.id}">Details</button></td>`:'<td colspan="9" class="sub">—</td>'}</tr>`}).join('')||'<tr><td colspan="11" class="sub">No matching rows.</td></tr>';
+ // compare selectors
+ const opts=d.map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('');
+ const pa=$('#ca').value,pb=$('#cb').value;$('#ca').innerHTML=opts;$('#cb').innerHTML=opts;
+ if(pa)$('#ca').value=pa;if(pb)$('#cb').value=pb;else if(d.length>1)$('#cb').value=d[1].id;
+ compare();draw(d);
+ ['run','csv','rep','clear'].forEach(b=>$('#'+b).disabled=b=='run'?!items.some(i=>i.status=='queued'||i.status=='error'):b=='clear'?!items.length:!d.length);
+}
+function draw(d){
+ if(!window.Chart)return;const cs=getComputedStyle(document.documentElement);Chart.defaults.color=cs.getPropertyValue('--muted');Chart.defaults.borderColor=cs.getPropertyValue('--border');
+ const mk=(id,type,labels,sets,cols)=>{charts[id]?.destroy();charts[id]=new Chart($('#'+id),{type,data:{labels,datasets:sets.map((s,i)=>({label:s.l,data:s.d,backgroundColor:cols||PAL[i],borderWidth:0,borderRadius:type=='bar'?4:0}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type=='doughnut'||sets.length>1,position:'bottom'}},scales:type=='bar'?{y:{beginAtZero:true,ticks:{precision:0}},x:{grid:{display:false},stacked:false}}:{}}})};
+ const cc=sum(d,'cc'),vc=sum(d,'vc'),ac=sum(d,'ac');
+ const kc=Object.keys(cc);mk('c1','doughnut',kc,[{l:'People',d:kc.map(k=>cc[k])}],kc.map(k=>CH[k]));
+ mk('c2','bar',Object.keys(vc),[{l:'Vehicles',d:Object.values(vc)}],PAL[0]);
+ mk('c3','bar',Object.keys(ac),[{l:'Animals',d:Object.values(ac)}],PAL[2]);
+ mk('c4','bar',d.map(i=>i.name.length>14?i.name.slice(0,12)+'…':i.name),[{l:'People',d:d.map(i=>i.m.people)},{l:'Vehicles',d:d.map(i=>i.m.veh)},{l:'Animals',d:d.map(i=>i.m.ani)},{l:'Objects',d:d.map(i=>i.m.obj)}]);
+}
+
+/* ---------- details & compare ---------- */
+function compare(){
+ const a=items.find(i=>i.id==$('#ca').value),b=items.find(i=>i.id==$('#cb').value);
+ if(!a||!b||done().length<2){$('#cmp').innerHTML='<span class="sub">Analyse at least two images to compare them.</span>';return}
+ const row=(l,f)=>`<tr><td>${l}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`;
+ $('#cmp').innerHTML=`<div class="two">${[a,b].map(i=>`<div class="ph"><img src="${i.url}" alt="">${boxes(i,LAY)}</div>`).join('')}</div><div class="tw"><table style="min-width:0;margin-top:10px"><tr><th></th><th>${esc(a.name)}</th><th>${esc(b.name)}</th></tr>
+ ${row('People',i=>i.m.people)}${row('Faces',i=>i.m.faces)}${row('Vehicles',i=>i.m.veh+' ('+esc(fm(i.m.vc))+')')}${row('Animals',i=>i.m.ani+' ('+esc(fm(i.m.ac))+')')}${row('Objects',i=>i.m.obj)}${row('Clothing colours',i=>esc(fm(i.m.cc)))}${row('Avg confidence',i=>cf(i.m.conf))}</table></div>`;
+}
+$('#ca').onchange=$('#cb').onchange=compare;
+function detail(it){
+ const r=it.result,m=it.m;
+ const tbl=(h,rows)=>rows.length?`<div class="tw"><table style="min-width:0"><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.join('')}</table></div>`:'<div class="sub">None detected.</div>';
+ $('#md').innerHTML=`<div class="bar-row" style="margin-top:0;justify-content:space-between"><h2 style="margin:0">${esc(it.name)}</h2><button data-a="close">✕ Close</button></div>
+ <div class="ph" id="dph"><img src="${it.url}" alt="">${boxes(it,LAY)}</div>
+ <div class="lay bar-row">${[['people','#4f6ef7'],['faces','#f76707'],['vehicles','#2da44e'],['animals','#d6336c'],['objects','#e6b800']].map(([k,c])=>`<label><span class="dot" style="background:${c}"></span><input type="checkbox" data-lay="${k}" ${LAY[k]?'checked':''}> ${k}</label>`).join('')}</div>
+ <div class="note">Boxes are approximate and drawn from Claude’s own estimates; confidence is model-reported, not a calibrated score. ${it.at?'Analysed '+esc(new Date(it.at).toLocaleString()):''}</div>
+ <p>${esc(r.summary||'No summary.')}</p>
+ <h2>People (${m.people}) · faces (${m.faces})</h2>${tbl(['#','Clothing','Colours','Presentation (visual estimate)','Conf.'],r.people.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.clothing||'—')}</td><td>${esc(p.colors.join(', ')||'—')}</td><td>${p.presentation}</td><td>${cf(p.confidence)}</td></tr>`))}
+ <h2 style="margin-top:12px">Vehicles (${m.veh})</h2>${tbl(['Type','Conf.'],r.vehicles.map(v=>`<tr><td>${esc(v.type)}</td><td>${cf(v.confidence)}</td></tr>`))}
+ <h2 style="margin-top:12px">Animals (${m.ani})</h2>${tbl(['Type','Conf.'],r.animals.map(v=>`<tr><td>${esc(v.type)}</td><td>${cf(v.confidence)}</td></tr>`))}
+ <h2 style="margin-top:12px">Objects (${m.obj})</h2>${tbl(['Object','Conf.'],r.objects.map(v=>`<tr><td>${esc(v.name)}</td><td>${cf(v.confidence)}</td></tr>`))}`;
+ $('#ov').classList.add('on');
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-a]');if(e.target.id=='ov')$('#ov').classList.remove('on');if(!t)return;
+ const it=items.find(i=>i.id==t.dataset.id);
+ if(t.dataset.a=='d'&&it)detail(it);
+ if(t.dataset.a=='x'){items=items.filter(i=>i!==it);render()}
+ if(t.dataset.a=='close')$('#ov').classList.remove('on');
+});
+document.addEventListener('change',e=>{const k=e.target.dataset.lay;if(k){LAY[k]=e.target.checked?1:0;const it=items.find(i=>$('#dph')&&$('#dph img').src==i.url);if(it)$('#dph').innerHTML=`<img src="${it.url}" alt="">`+boxes(it,LAY);render()}});
+$('#q').oninput=render;$('#flt').onchange=render;
+
+/* ---------- theme ---------- */
+$('#theme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark';render()};
+
+/* ---------- export ---------- */
+const stamp=()=>new Date().toISOString().slice(0,16).replace(/[-:T]/g,'');
+async function save(name,data,type){
+ if(!dl){msg('Downloads are not available in this view.',1);return}
+ try{await dl.save({filename:name,data:new Blob([data],{type})})}catch(e){if(e.code!='declined')msg('Save failed: '+(e.message||e.code),1)}
+}
+$('#csv').onclick=()=>{
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const h=['Analysed at (ISO)','Image filename','People','Faces','Vehicles','Animals','Objects','Vehicle categories','Animal categories','Object categories','Clothing colours','Avg model-reported confidence'];
+ const rows=done().map(i=>[i.at,i.name,i.m.people,i.m.faces,i.m.veh,i.m.ani,i.m.obj,fm(i.m.vc),fm(i.m.ac),fm(i.m.oc),fm(i.m.cc),i.m.conf==null?'':i.m.conf.toFixed(2)].map(q).join(','));
+ save(`image-analysis-${stamp()}.csv`,'\ufeff'+[h.map(q).join(','),...rows].join('\r\n'),'text/csv');
+};
+$('#rep').onclick=()=>{
+ const d=done(),T=k=>d.reduce((a,i)=>a+i.m[k],0),now=new Date().toLocaleString();
+ const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Image Analysis Report</title><style>body{font:14px system-ui;max-width:900px;margin:24px auto;padding:0 16px;color:#1b1f2a}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}th{background:#f3f4f8}</style></head><body>
+<h1>Image Analysis Report</h1><p>Generated: ${esc(now)}</p>
+<p><b>Summary:</b> ${d.length} images · ${T('people')} people · ${T('faces')} faces · ${T('veh')} vehicles · ${T('ani')} animals · ${T('obj')} objects.</p>
+<p><i>Totals are summed per image; the same person or vehicle appearing in several images is counted more than once. Results are AI visual estimates, with approximate counts and model-reported confidence. No individuals were identified or tracked.</i></p>
+<table><tr><th>Image</th><th>Analysed at</th><th>People</th><th>Faces</th><th>Vehicles</th><th>Animals</th><th>Objects</th><th>Categories &amp; colours</th><th>Summary</th></tr>
+${d.map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(i.at)}</td><td>${i.m.people}</td><td>${i.m.faces}</td><td>${i.m.veh}</td><td>${i.m.ani}</td><td>${i.m.obj}</td><td>Vehicles: ${esc(fm(i.m.vc))}<br>Animals: ${esc(fm(i.m.ac))}<br>Objects: ${esc(fm(i.m.oc))}<br>Colours: ${esc(fm(i.m.cc))}</td><td>${esc(i.result.summary)}</td></tr>`).join('')}</table></body></html>`;
+ save(`image-analysis-report-${stamp()}.html`,html,'text/html');
+};
+render();
+</script>
+</body>
+</html>
